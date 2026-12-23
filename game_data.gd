@@ -1,10 +1,17 @@
+# =================================================================
+# FILE: game_data.gd  -  DATA STATIS GAME
+# Berisi daftar elemen, tingkatan (tier), skin, latar, dan stage,
+# serta fungsi bantu untuk mengambil data tersebut.
+# =================================================================
 extends RefCounted
 # Data statis: elemen, tier, skin, latar (shop), stage. Semua nilai bisa diubah di sini.
 
+# >> Pengali kekuatan berdasarkan kecocokan elemen
 const HOME_MULT := 1.20   # skin berada di latar dengan elemen yang sama
 const AWAY_MULT := 0.80   # skin berada di latar dengan elemen berlawanan
 
 # opp = elemen lawan (skin elemen ini melemah di latar elemen lawan)
+# >> 10 elemen: name = nama, col = warna (hex), opp = elemen lawan
 const ELEMENTS := {
 	"api":    {"name": "Api",    "col": "ff5a2a", "opp": "air"},
 	"air":    {"name": "Air",    "col": "3aa0ff", "opp": "api"},
@@ -19,6 +26,7 @@ const ELEMENTS := {
 }
 
 # atk = pengali serangan skin pemain, glow/parts = kemewahan efek visual
+# >> 4 tingkatan: makin tinggi makin kuat, mewah, dan mahal
 const TIERS := {
 	"basic":   {"name": "Basic",   "col": "b8c0c8", "atk": 1.00, "glow": 0.0,  "parts": 0,  "skin_price": 120,  "arena_price": 80},
 	"special": {"name": "Special", "col": "4fd16a", "atk": 1.05, "glow": 0.22, "parts": 8,  "skin_price": 350,  "arena_price": 250},
@@ -26,6 +34,7 @@ const TIERS := {
 	"legend":  {"name": "Legend",  "col": "ffb830", "atk": 1.15, "glow": 0.55, "parts": 28, "skin_price": 1800, "arena_price": 1200},
 }
 
+# >> Penjelasan efek ultimate yang tampil di layar
 const FX_DESC := {
 	"burst":  "Damage sangat besar",
 	"pierce": "Menembus pertahanan lawan",
@@ -38,6 +47,7 @@ const FX_DESC := {
 # pas = karisma (pasif): k = jenis, v = nilai, n = nama
 # ult = ultimate: n = nama, m = pengali damage laser, fx = efek tambahan
 # base: 1 = sprite dino1 (460 px), 2 = sprite dino2 (500 px)
+# >> 20 skin. Tambah skin baru di sini (sediakan juga 4 gambar animasinya)
 const SKINS := [
 	{"id": "tyran", "name": "Tyran", "tier": "basic", "el": "hutan", "base": 1, "starter": true,
 	 "pas": {"k": "armor", "v": 0.08, "n": "Kulit Rimba"}, "ult": {"n": "Laser Rimba", "m": 1.0, "fx": "burst"},
@@ -105,6 +115,7 @@ const SKINS := [
 ]
 
 # Latar yang dijual di shop (terpisah dari 50 latar stage)
+# >> 16 latar yang bisa dibeli di Shop
 const ARENAS := [
 	{"id": "hutan_awal", "name": "Hutan Awal", "el": "hutan", "tier": "basic", "starter": true},
 	{"id": "padang_debu", "name": "Padang Debu", "el": "tanah", "tier": "basic"},
@@ -125,6 +136,7 @@ const ARENAS := [
 ]
 
 # Tiap elemen menguasai 5 stage berturut-turut (stage 1-5 Hutan, 6-10 Tanah, dst.)
+# >> Urutan elemen wilayah dan nama 50 stage
 const REGIONS := ["hutan", "tanah", "air", "api", "angin", "es", "petir", "racun", "cahaya", "gelap"]
 const STAGE_NAMES := {
 	"hutan":  ["Hutan Pemula", "Rimba Lumut", "Lembah Pakis", "Hutan Kabut", "Gerbang Rimba"],
@@ -140,29 +152,36 @@ const STAGE_NAMES := {
 }
 
 # ---------------------------------------------------------------- akses data
+# >> Warna sebuah elemen
 static func ecol(el: String) -> Color:
 	return Color.html("#" + String(ELEMENTS[el].col))
 
+# >> Nama sebuah elemen
 static func ename(el: String) -> String:
 	return String(ELEMENTS[el].name)
 
+# >> Warna sebuah tier
 static func tcol(tier: String) -> Color:
 	return Color.html("#" + String(TIERS[tier].col))
 
+# >> Nama sebuah tier
 static func tname(tier: String) -> String:
 	return String(TIERS[tier].name)
 
+# >> Mencari data skin berdasarkan id (jika tidak ada, pakai skin pertama)
 static func skin(id: String) -> Dictionary:
 	for s in SKINS:
 		if s.id == id:
 			return s
 	return SKINS[0]
 
+# >> Harga skin (skin awal gratis)
 static func skin_price(sk: Dictionary) -> int:
 	if sk.get("starter", false):
 		return 0
 	return int(TIERS[sk.tier].skin_price)
 
+# >> Mencari data latar shop berdasarkan id, sekaligus mengisi path gambarnya
 static func arena(id: String) -> Dictionary:
 	for a in ARENAS:
 		if a.id == id:
@@ -171,17 +190,20 @@ static func arena(id: String) -> Dictionary:
 			return d
 	return arena("hutan_awal")
 
+# >> Harga latar (latar awal gratis)
 static func arena_price(a: Dictionary) -> int:
 	if a.get("starter", false):
 		return 0
 	return int(TIERS[a.tier].arena_price)
 
+# >> Data arena untuk stage ke-n: tiap 5 stage satu elemen
 static func stage_arena(n: int) -> Dictionary:
 	var region: int = clampi((n - 1) / 5, 0, REGIONS.size() - 1)
 	var el: String = REGIONS[region]
 	var names: Array = STAGE_NAMES[el]
 	return {"id": "stage_%02d" % n, "name": names[(n - 1) % 5], "el": el, "bg": "res://assets/stages/stage_%02d.png" % n}
 
+# >> Pengali kekuatan: elemen sama x1.2, berlawanan x0.8, lainnya x1.0
 static func synergy(skin_el: String, arena_el: String) -> float:
 	if skin_el == arena_el:
 		return HOME_MULT
@@ -189,6 +211,7 @@ static func synergy(skin_el: String, arena_el: String) -> float:
 		return AWAY_MULT
 	return 1.0
 
+# >> Teks KUAT / LEMAH / Netral
 static func synergy_text(skin_el: String, arena_el: String) -> String:
 	var s: float = synergy(skin_el, arena_el)
 	if s > 1.0:
@@ -197,6 +220,7 @@ static func synergy_text(skin_el: String, arena_el: String) -> String:
 		return "LEMAH (x%.2f)" % s
 	return "Netral"
 
+# >> Mengubah data pasif menjadi kalimat penjelasan
 static func passive_text(p: Dictionary) -> String:
 	var v: int = int(round(float(p.v) * 100.0))
 	match String(p.k):
@@ -216,11 +240,18 @@ static func passive_text(p: Dictionary) -> String:
 			return "Memantulkan %d%% damage ke penyerang" % v
 	return ""
 
+# >> Path gambar laser sesuai elemen
 static func laser_path(el: String) -> String:
 	return "res://assets/lasers/laser_%s.png" % el
 
+# >> Path sprite sheet skin sesuai animasi
 static func skin_sheet(id: String, anim: String) -> String:
-	return "res://assets/skins/%s_%s.png" % [id, anim]
+	var path: String = "res://assets/skins/%s_%s.png" % [id, anim]
+	if ResourceLoader.exists(path):
+		return path
+	# cadangan: kalau gambar skin hilang, pakai dino dasar supaya game tidak crash
+	return "res://assets/dino%d_%s.png" % [int(skin(id).base), anim]
 
+# >> Lebar satu frame sprite (460 atau 500 piksel)
 static func skin_fw(sk: Dictionary) -> int:
 	return 460 if int(sk.base) == 1 else 500

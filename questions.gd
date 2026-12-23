@@ -1,3 +1,11 @@
+# =================================================================
+# FILE: questions.gd  -  BANK SOAL
+# Cara menambah soal: salin satu baris {...} lalu ubah isinya.
+#   q = pertanyaan
+#   o = 4 pilihan jawaban (yang BENAR harus ditulis pertama)
+#   a = indeks jawaban benar (selalu 0)
+# Urutan pilihan diacak otomatis saat game berjalan.
+# =================================================================
 # Bank soal. Format: q = pertanyaan, o = pilihan, a = indeks jawaban benar (selalu 0, diacak saat game berjalan)
 extends RefCounted
 
